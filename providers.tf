@@ -2,12 +2,12 @@ terraform {
   required_version = ">= 1.6.0"
   required_providers {
     virtualbox = {
-      source  = "terra-farm/virtualbox"
-      version = "~> 0.2.2"
+      source  = "bryanjbelanger/virtualbox"
+      version = ">= 0.1.0"
     }
   }
 }
 
 provider "virtualbox" {
-  # VirtualBox Hypervisor Provider
+  # Drives VBoxManage on local host
 }

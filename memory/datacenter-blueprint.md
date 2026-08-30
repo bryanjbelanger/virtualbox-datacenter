@@ -1,61 +1,66 @@
-# VirtualBox Local Data Center Blueprint & Architecture
+# VirtualBox & VMware OpenTofu Local Data Center Blueprint
 
 ## Overview
-A production-grade, secure local data center environment running on VirtualBox. Incorporates hardened Linux infrastructure VMs alongside an immutable, API-driven Talos Linux Kubernetes cluster.
+A production-grade, secure, hypervisor-agnostic local data center infrastructure provisioned via **OpenTofu** (`@bryanjbelanger/opentofu-skills`). Incorporates hardened Linux infrastructure VMs (Gateway/DNS, HAProxy Load Balancer) alongside an immutable, API-driven Talos Linux Kubernetes cluster with GitOps management via Argo CD.
 
 ---
 
-## Access & Communication Patterns
-
-### 1. Talos Linux Nodes (API-Driven, No SSH)
-* **Design:** Talos Linux is immutable and minimal with no SSH daemon, no shell, and no console login.
-* **Management Channel:**
-  * **Talos Machine API:** `talosctl` over gRPC port `50000`.
-  * **Kubernetes API:** `kubectl` over HTTPS port `6443`.
-* **Host Access:** NAT network port forwards:
-  * Host `50000 -> 10.0.10.10:50000` (Talos Control Plane API)
-  * Host `6443 -> 10.0.10.10:6443` (Kubernetes API)
-
-### 2. Hardened Infrastructure VMs (Gateway / Jump Host / Edge)
-* **Primary Channel:** Key-based SSH (port `22` forwarded to host `2222`).
-* **Out-of-Band Channel:** `VBoxManage guestcontrol` for zero-network execution via Guest Additions if needed.
-
----
-
-## Network Architecture & Segmentation
+## OpenTofu Provider Architecture
+Built using custom terraform providers (`bryanjbelanger/virtualbox` and `bryanjbelanger/vmware`). OpenTofu decouples execution logic into modular components:
 
 ```text
-Host System (macOS)
- │
- ├── [NAT Network: "dc-edge-net" (10.0.10.0/24)]  <-- Gateway & External Ingress
- │    ├── Host Port 2222 ──> Gateway VM (SSH :22)
- │    ├── Host Port 50000 ─> Talos Control Plane (Talos API :50000)
- │    └── Host Port 6443 ──> Talos Control Plane (K8s API :6443)
- │
- └── [Internal Network: "dc-cluster-net" (10.0.20.0/24)] <-- Private Subnet
-      ├── Gateway VM (10.0.20.2)
-      ├── Talos Control Plane 1 (10.0.20.10)
-      └── Talos Worker 1 (10.0.20.20)
+virtualbox-datacenter/
+├── main.tf                    <-- Instantiates modules
+├── providers.tf               <-- Hypervisor selection (bryanjbelanger/virtualbox)
+├── variables.tf               <-- Network subnets, OVA & ISO image paths
+├── outputs.tf                 <-- Exports DNS IPs, Load Balancer VIPs, K8s API
+└── modules/
+    ├── gateway-dns/           <-- Hardened Gateway + DNS (`dnsmasq`) + NTP
+    ├── loadbalancer/          <-- L4/L7 HAProxy Load Balancer (K8s API & Ingress VIPs)
+    └── talos-cluster/         <-- Talos Control Plane & Workers
 ```
 
-### Subnet Allocation
-1. **`dc-edge-net` (`10.0.10.0/24`):** Outbound internet access and public-facing port forwards.
-2. **`dc-cluster-net` (`10.0.20.0/24`):** Isolated internal network for inter-node communication, internal etcd traffic, and private services.
+---
+
+## Complete Data Center Topology & Services
+
+```text
+               Host Machine (macOS)
+                        │
+                        ▼ [Host Port Forwarding]
+ ┌─────────────────────────────────────────────────────────────┐
+ │ Edge Router & Gateway VM (`dc-gateway`)                     │
+ │  • Firewall / NAT / Jump Host                               │
+ │  • Internal DNS Server (`datacenter.local`)                 │
+ │  • Internal NTP Time Server                                 │
+ └──────────────────────────────┬──────────────────────────────┘
+                                │ [Private Internal Subnet 10.0.20.0/24]
+       ┌────────────────────────┼────────────────────────┐
+       ▼                        ▼                        ▼
+┌───────────────┐     ┌───────────────────┐     ┌───────────────────┐
+│ Load Balancer │     │ Talos Control     │     │ Talos Worker      │
+│ (`dc-lb`)     │     │ Plane Nodes       │     │ Nodes             │
+│ • HAProxy L4  │     │ • K8s Control     │     │ • Workloads       │
+│   VIP (6443)  │     │   Plane           │     │ • Argo CD Apps    │
+│ • Traefik L7  │     │ • Talos gRPC API  │     │                   │
+│   Ingress VIP │     │   (50000)         │     │                   │
+└───────────────┘     └───────────────────┘     └───────────────────┘
+```
 
 ---
 
-## Planned VM Inventory
+## Provisioning Workflow
 
-| VM Name | Role | OS | Specs | Networks |
-| :--- | :--- | :--- | :--- | :--- |
-| **`dc-gateway`** | Firewall / Ingress / Jump Host | CIS Hardened Linux (`cis-hardened-images`) | 1 CPU / 1GB RAM | `dc-edge-net`, `dc-cluster-net` |
-| **`talos-cp-1`** | Talos Control Plane | Talos Linux | 2 CPUs / 2GB RAM | `dc-edge-net`, `dc-cluster-net` |
-| **`talos-worker-1`** | Talos Worker Node | Talos Linux | 2 CPUs / 3GB RAM | `dc-cluster-net` |
+```bash
+# 1. Initialize OpenTofu Provider Plugins & Modules
+npm run tofu-init
 
----
+# 2. Plan Infrastructure
+npm run tofu-plan
 
-## Required Skills Suite Dependencies
-Before bootstrapping the data center, the following Pi skills suites must be published and linked:
-* `@bryanjbelanger/virtualbox-skills` (Already published v1.0.0)
-* `@bryanjbelanger/talos-skills` (In progress)
-* `@bryanjbelanger/argocd-skills` (In progress)
+# 3. Apply Infrastructure (Creates VMs & Networks)
+npm run tofu-apply
+
+# 4. Bootstrap Talos K8s Cluster via talosctl
+npm run bootstrap-cluster
+```
