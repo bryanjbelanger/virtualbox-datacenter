@@ -4,9 +4,15 @@
   "description": "Automated local data center deployment on VirtualBox with hardened Linux infrastructure, Talos Linux Kubernetes cluster, and Argo CD.",
   "type": "module",
   "scripts": {
-    "bootstrap": "node scripts/01-setup-datacenter.js"
+    "setup-networks": "node scripts/01-setup-networks.js",
+    "provision-gateway": "node scripts/02-provision-gateway.js",
+    "provision-talos": "node scripts/03-provision-talos.js",
+    "bootstrap-cluster": "node scripts/04-bootstrap-cluster.js",
+    "deploy-all": "npm run setup-networks && npm run provision-gateway && npm run provision-talos && npm run bootstrap-cluster"
   },
   "dependencies": {
-    "@bryanjbelanger/virtualbox-skills": "^1.0.0"
+    "@bryanjbelanger/argocd-skills": "file:../argocd-skills",
+    "@bryanjbelanger/talos-skills": "file:../talos-skills",
+    "@bryanjbelanger/virtualbox-skills": "file:../virtualbox-skills"
   }
 }
