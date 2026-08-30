@@ -1,0 +1,55 @@
+global
+    log stdout format raw local0
+    maxconn 4096
+
+defaults
+    mode    tcp
+    log     global
+    option  tcplog
+    timeout connect 5s
+    timeout client  30s
+    timeout server  30s
+
+# Kubernetes API server VIP
+frontend k8s_api
+    bind ${virtual_ip}:6443
+    default_backend k8s_api_backend
+
+backend k8s_api_backend
+    option tcp-check
+%{ for idx, ip in control_plane_ips ~}
+    server cp-${idx + 1} ${ip}:6443 check
+%{ endfor ~}
+
+# Talos machine API VIP
+frontend talos_api
+    bind ${virtual_ip}:50000
+    default_backend talos_api_backend
+
+backend talos_api_backend
+    option tcp-check
+%{ for idx, ip in control_plane_ips ~}
+    server cp-${idx + 1} ${ip}:50000 check
+%{ endfor ~}
+
+%{ if length(worker_ips) > 0 ~}
+# HTTP ingress VIP
+frontend http_ingress
+    bind ${virtual_ip}:80
+    default_backend http_ingress_backend
+
+backend http_ingress_backend
+%{ for idx, ip in worker_ips ~}
+    server worker-${idx + 1} ${ip}:30080 check
+%{ endfor ~}
+
+# HTTPS ingress VIP (TCP passthrough, TLS terminates in-cluster)
+frontend https_ingress
+    bind ${virtual_ip}:443
+    default_backend https_ingress_backend
+
+backend https_ingress_backend
+%{ for idx, ip in worker_ips ~}
+    server worker-${idx + 1} ${ip}:30443 check
+%{ endfor ~}
+%{ endif ~}

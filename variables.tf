@@ -1,3 +1,14 @@
+variable "hypervisor" {
+  type        = string
+  default     = "virtualbox"
+  description = "Target hypervisor platform: 'virtualbox' or 'vmware'."
+
+  validation {
+    condition     = contains(["virtualbox", "vmware"], var.hypervisor)
+    error_message = "hypervisor must be either 'virtualbox' or 'vmware'."
+  }
+}
+
 variable "edge_network_name" {
   type        = string
   default     = "dc-edge-net"

@@ -1,10 +1,14 @@
+output "hypervisor" {
+  value       = var.hypervisor
+  description = "Active hypervisor platform ('virtualbox' or 'vmware')."
+}
+
 output "edge_network" {
   value = {
-    name = virtualbox_network.edge.name
-    cidr = virtualbox_network.edge.network_cidr
-    dhcp = "${virtualbox_network.edge.dhcp_lower_ip} - ${virtualbox_network.edge.dhcp_upper_ip}"
+    name = var.hypervisor == "virtualbox" ? virtualbox_network.edge[0].name : vmware_fusion_network.edge[0].name
+    cidr = var.hypervisor == "virtualbox" ? virtualbox_network.edge[0].network_cidr : vmware_fusion_network.edge[0].network_cidr
   }
-  description = "Host-only edge network the host uses to reach the data center."
+  description = "Host-only edge network used to reach the data center."
 }
 
 output "gateway_vm_name" {
