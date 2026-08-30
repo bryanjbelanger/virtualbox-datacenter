@@ -1,0 +1,7 @@
+{
+  "skills": [
+    "node_modules/@bryanjbelanger/virtualbox-skills",
+    "node_modules/@bryanjbelanger/talos-skills",
+    "node_modules/@bryanjbelanger/argocd-skills"
+  ]
+}

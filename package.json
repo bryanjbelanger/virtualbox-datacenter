@@ -1,0 +1,12 @@
+{
+  "name": "virtualbox-datacenter",
+  "version": "0.1.0",
+  "description": "Automated local data center deployment on VirtualBox with hardened Linux infrastructure, Talos Linux Kubernetes cluster, and Argo CD.",
+  "type": "module",
+  "scripts": {
+    "bootstrap": "node scripts/01-setup-datacenter.js"
+  },
+  "dependencies": {
+    "@bryanjbelanger/virtualbox-skills": "^1.0.0"
+  }
+}
