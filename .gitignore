@@ -1,0 +1,22 @@
+node_modules/
+.env
+*.log
+.DS_Store
+
+# OpenTofu / Terraform
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+*.auto.tfvars
+terraform.tfvars
+
+# Cluster credentials - never commit
+kubeconfig
+talosconfig
+secrets.yaml
+_out/
+cache/
