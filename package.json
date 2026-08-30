@@ -1,17 +1,17 @@
 {
   "name": "virtualbox-datacenter",
-  "version": "0.1.0",
-  "description": "Automated local data center deployment on VirtualBox with hardened Linux infrastructure, Talos Linux Kubernetes cluster, and Argo CD.",
+  "version": "0.2.0",
+  "description": "Automated local data center deployment on VirtualBox using OpenTofu, hardened Linux infrastructure, Talos Linux, and Argo CD.",
   "type": "module",
   "scripts": {
-    "setup-networks": "node scripts/01-setup-networks.js",
-    "provision-gateway": "node scripts/02-provision-gateway.js",
-    "provision-talos": "node scripts/03-provision-talos.js",
-    "bootstrap-cluster": "node scripts/04-bootstrap-cluster.js",
-    "deploy-all": "npm run setup-networks && npm run provision-gateway && npm run provision-talos && npm run bootstrap-cluster"
+    "tofu-init": "node node_modules/@bryanjbelanger/opentofu-skills/scripts/tofu-helper.js init",
+    "tofu-plan": "node node_modules/@bryanjbelanger/opentofu-skills/scripts/tofu-helper.js plan -out=tfplan",
+    "tofu-apply": "node node_modules/@bryanjbelanger/opentofu-skills/scripts/tofu-helper.js apply tfplan",
+    "bootstrap-cluster": "node scripts/04-bootstrap-cluster.js"
   },
   "dependencies": {
     "@bryanjbelanger/argocd-skills": "file:../argocd-skills",
+    "@bryanjbelanger/opentofu-skills": "file:../opentofu-skills",
     "@bryanjbelanger/talos-skills": "file:../talos-skills",
     "@bryanjbelanger/virtualbox-skills": "file:../virtualbox-skills"
   }
